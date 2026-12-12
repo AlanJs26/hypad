@@ -145,7 +145,7 @@ Behavior:
 
 ## How It Works (Summary)
 
-- `hide`: moves group windows to `special:scratchpad-hidden` using `movetoworkspacesilent`
+- `hide`: moves group windows to `special:scratchpad-hidden` using `hl.dsp.window.move({ workspace = "special:scratchpad-hidden", follow = false })`
 - `show`: moves group windows to the active workspace
 - `toggle`: switches between `hide/show` based on current window state
 - `show`/`toggle` with no matching windows can launch `on_no_match` in background

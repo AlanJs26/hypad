@@ -32,14 +32,23 @@ impl HyprctlGateway {
 
     fn dispatch_move(
         &self,
-        verb: &str,
         workspace_target: &str,
         addresses: &[String],
+        silent: bool,
     ) -> Result<(), AppError> {
         for address in addresses {
-            let target = format!("{workspace_target},address:{address}");
+            let lua_cmd = if silent {
+                format!(
+                    r#"hl.dsp.window.move({{ workspace = "{workspace_target}", follow = false, window = "address:{address}" }})"#
+                )
+            } else {
+                format!(
+                    r#"hl.dsp.window.move({{ workspace = "{workspace_target}", window = "address:{address}" }})"#
+                )
+            };
+
             let output = Command::new("hyprctl")
-                .args(["dispatch", verb, &target])
+                .args(["dispatch", &lua_cmd])
                 .output()?;
 
             if !output.status.success() {
@@ -52,9 +61,11 @@ impl HyprctlGateway {
     }
 
     fn dispatch_alterzorder(&self, position: &str, window_address: &str) -> Result<(), AppError> {
-        let target = format!("{position},address:{window_address}");
+        let lua_cmd = format!(
+            r#"hl.dsp.window.alter_zorder({{ mode = "{position}", window = "address:{window_address}" }})"#
+        );
         let output = Command::new("hyprctl")
-            .args(["dispatch", "alterzorder", &target])
+            .args(["dispatch", &lua_cmd])
             .output()?;
 
         if !output.status.success() {
@@ -118,7 +129,7 @@ impl HyprGateway for HyprctlGateway {
     }
 
     fn move_to_workspace(&self, workspace_id: i32, addresses: &[String]) -> Result<(), AppError> {
-        self.dispatch_move("movetoworkspace", &workspace_id.to_string(), addresses)?;
+        self.dispatch_move(&workspace_id.to_string(), addresses, false)?;
         if let Some(a) = addresses.first() {
             self.dispatch_alterzorder("top", a.as_str())?;
         };
@@ -130,6 +141,6 @@ impl HyprGateway for HyprctlGateway {
         workspace_target: &str,
         addresses: &[String],
     ) -> Result<(), AppError> {
-        self.dispatch_move("movetoworkspacesilent", workspace_target, addresses)
+        self.dispatch_move(workspace_target, addresses, true)
     }
 }
